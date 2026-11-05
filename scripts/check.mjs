@@ -305,6 +305,48 @@ assert.equal(resolveSignup({ ...session, ...osmanthusWindow }, at('2026-10-27T12
 const osmanthusOpen = resolveSignup({ ...session, ...osmanthusWindow }, at('2026-10-27T12:01:00+08:00'));
 assert.equal(osmanthusOpen.status, '報名中');
 assert.equal(osmanthusOpen.closeLabel, '報名截止：11/19（四）23:59');
+assert.equal(osmanthusOpen.seatsLabel, '');
+assert.equal(osmanthusOpen.action, 'form');
+const fourLeft = resolveSignup(
+  { ...session, ...osmanthusWindow, seatsLeft: '4' },
+  at('2026-10-27T12:01:00+08:00'),
+);
+assert.equal(fourLeft.seatsLabel, '剩餘名額：4 / 10');
+assert.equal(fourLeft.action, 'form');
+assert.equal(
+  resolveSignup({ ...session, ...osmanthusWindow, seatsLeft: '4人' }, at('2026-10-27T12:01:00+08:00')).seatsLabel,
+  '剩餘名額：4 / 10',
+);
+const noneLeft = resolveSignup(
+  { ...session, ...osmanthusWindow, seatsLeft: '0' },
+  at('2026-10-27T12:01:00+08:00'),
+);
+assert.equal(noneLeft.status, '報名中');
+assert.equal(noneLeft.seatsLabel, '名額已滿');
+assert.equal(noneLeft.action, 'full');
+assert.equal(
+  resolveSignup({ ...session, ...osmanthusWindow, seatsLeft: '4' }, at('2026-10-27T06:07:00+08:00')).seatsLabel,
+  '',
+);
+assert.equal(
+  resolveSignup({ ...session, ...osmanthusWindow, seatsLeft: '快滿了' }, at('2026-10-27T12:01:00+08:00')).seatsLabel,
+  '',
+);
+assert.equal(
+  resolveSignup(
+    { ...session, ...osmanthusWindow, capacity: '人數未定', seatsLeft: '4' },
+    at('2026-10-27T12:01:00+08:00'),
+  ).seatsLabel,
+  '剩餘名額：4',
+);
+assert.equal(
+  eventJsonLd(
+    { ...session, ...osmanthusWindow, seatsLeft: '0' },
+    { siteUrl: 'https://postea.cc' },
+    at('2026-10-27T12:01:00+08:00'),
+  ).offers,
+  undefined,
+);
 assert.equal(lineWithForm.closeLabel, '報名截止：11/21（六）12:00');
 const dateOnlyClose = resolveSignup(
   {
@@ -403,6 +445,7 @@ assert.match(signupView, /私訊 IG 詢問/);
 assert.match(signupView, /私訊 X 詢問/);
 assert.match(signupView, /ASK_NOTE/);
 assert.match(signupView, /closeLabel/);
+assert.match(signupView, /seatsLabel/);
 assert.equal(signupView.includes('LINE'), false);
 const about = fs.readFileSync('src/pages/about.astro', 'utf8');
 assert.match(about, /Instagram、X 的私訊方式/);
@@ -431,6 +474,13 @@ const optionalSheet = parseEventsCsv(
 );
 assert.equal(optionalSheet.error, null);
 assert.equal(optionalSheet.events[0].signupOpen, '下週三');
+assert.equal(optionalSheet.events[0].seatsLeft, '');
+const seatsSheet = parseEventsCsv(
+  '活動名稱,日期,人數,剩餘名額\n有位子,2026-12-01,限額 10 人，確定開課,4\n空白名額,2026-12-02,限額 10 人，確定開課,\n',
+);
+assert.equal(seatsSheet.error, null);
+assert.equal(seatsSheet.events[0].seatsLeft, '4');
+assert.equal(seatsSheet.events[1].seatsLeft, '');
 assert.equal(resolveSignup(optionalSheet.events[0], at('2026-10-16T12:00:00+08:00')).status, '即將開放');
 assert.deepEqual(
   publishedOnly(optionalSheet.events).map((event) => event.title),

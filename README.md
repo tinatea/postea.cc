@@ -49,4 +49,6 @@
 - Instagram [@postea.scent](https://www.instagram.com/postea.scent/)
 - X [@postea_scent](https://x.com/postea_scent)
 
+活動試算表可以多一欄「剩餘名額」。沒填時網站不顯示。填 `4`、而且人數寫了「限額 10」時，報名中會寫「剩餘名額：4 / 10」。填 `0` 則寫「名額已滿」，並收起前往報名。怎麼填見 [docs/維護說明.md](docs/維護說明.md)。
+
 網站維護說明請見 [docs/維護說明.md](docs/維護說明.md)。

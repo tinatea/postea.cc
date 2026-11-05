@@ -107,6 +107,30 @@ function endedStamp(event) {
   return explicitEndStamp(event) || `${event.date}T23:59:59`;
 }
 
+/** 人數欄裡的「限額 10」才當成總名額。沒有這幾個字就不猜。 */
+export function capacityLimit(capacity) {
+  const match = /限額\s*(\d+)/.exec(String(capacity || ''));
+  if (!match) return null;
+  const limit = Number(match[1]);
+  return Number.isInteger(limit) && limit > 0 ? limit : null;
+}
+
+/** 空白或讀不懂回 null。`4`、`4人` 可以。 */
+export function parseSeatsLeft(value) {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  const match = /^(\d+)\s*人?$/.exec(text);
+  if (!match) return null;
+  return Number(match[1]);
+}
+
+function seatsLabelFor(status, seatsLeft, capacity) {
+  if (status !== '報名中' || seatsLeft === null) return '';
+  if (seatsLeft === 0) return '名額已滿';
+  const limit = capacityLimit(capacity);
+  return limit ? `剩餘名額：${seatsLeft} / ${limit}` : `剩餘名額：${seatsLeft}`;
+}
+
 function closeStamp(event, endAt) {
   const parsed = parseTaipeiStamp(event.signupClose, 'end');
   if (!parsed) return startStamp(event);
@@ -146,8 +170,10 @@ export function resolveSignup(event, now = new Date()) {
   else if (known === '已額滿') status = '已額滿';
   else if (known === '報名中' && formReady) status = '報名中';
 
+  const seatsLeft = parseSeatsLeft(event.seatsLeft);
   let action = 'ask';
-  if (status === '報名中') action = 'form';
+  if (status === '報名中' && seatsLeft === 0) action = 'full';
+  else if (status === '報名中') action = 'form';
   else if (status === '已額滿') action = 'others';
   else if (status === '已結束') action = 'recent';
 
@@ -156,8 +182,9 @@ export function resolveSignup(event, now = new Date()) {
     status === '即將開放' ? (openAt && openAt > nowAt && openText ? `報名開放時間：${openText}` : '開放時間待公布') : '';
   const parsedClose = parseTaipeiStamp(event.signupClose, 'end');
   const closeLabel = status === '報名中' && parsedClose ? formatCloseLabel(closeAt) : '';
+  const seatsLabel = seatsLabelFor(status, seatsLeft, event.capacity);
 
-  return { status, action, openLabel, closeLabel, formReady, url };
+  return { status, action, openLabel, closeLabel, seatsLabel, formReady, url };
 }
 
 /** 首頁與課程頁要推的下一場：還沒結束、也沒取消。 */

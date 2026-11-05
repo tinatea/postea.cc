@@ -20,6 +20,7 @@ export type WorkshopEvent = {
   signupOpen?: string;
   signupClose?: string;
   signupMethod?: string;
+  seatsLeft?: string;
 };
 
 export type SiteConfig = {

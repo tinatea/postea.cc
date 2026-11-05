@@ -560,6 +560,11 @@ main {
   line-height: 1.7;
 }
 
+.signup-full {
+  color: var(--color-camellia);
+  font-weight: 700;
+}
+
 .detail-back {
   margin: 0 0 2rem;
 }

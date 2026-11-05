@@ -72,6 +72,7 @@ export function normalizeEvent(raw: Record<string, unknown>, index: number): Wor
     signupOpen: asString(raw.signupOpen),
     signupClose: asString(raw.signupClose),
     signupMethod: asString(raw.signupMethod),
+    seatsLeft: asString(raw.seatsLeft),
     coverImage: asString(raw.coverImage),
   };
 }
@@ -137,6 +138,8 @@ const HEADER_ALIAS: Record<string, keyof WorkshopEvent> = {
   報名截止時間: 'signupClose',
   signupmethod: 'signupMethod',
   報名方式: 'signupMethod',
+  seatsleft: 'seatsLeft',
+  剩餘名額: 'seatsLeft',
   coverimage: 'coverImage',
   封面圖: 'coverImage',
 };
