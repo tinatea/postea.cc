@@ -881,8 +881,15 @@ main {
 
 .gallery img {
   width: 100%;
-  max-height: 420px;
-  object-fit: cover;
+  height: auto;
+}
+
+.recap-card {
+  margin-top: 0.4rem;
+}
+
+.recap-jump {
+  margin: 0.9rem 0 0;
 }
 
 .prose :where(p, ul, ol) {
@@ -976,7 +983,7 @@ main {
   }
 
   .gallery {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .footer-grid {

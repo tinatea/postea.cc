@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import yaml from 'js-yaml';
 import { splitEvents, formatEventDate } from '../src/lib/classify.mjs';
 import { buildMonthGrid, defaultMonth, shortEventName } from '../src/lib/calendar.mjs';
-import { eventsFromCsv, loadOfferings, parseEventsCsv, parseNewsCsv } from '../src/lib/load.ts';
+import { eventsFromCsv, loadOfferings, loadRecaps, parseEventsCsv, parseNewsCsv } from '../src/lib/load.ts';
 import {
   eventJsonLd,
   isPromoted,
@@ -569,5 +569,27 @@ for (const file of ['src/components/Header.astro', 'src/pages/index.astro']) {
 }
 assert.equal(fs.readFileSync('README.md', 'utf8').includes('public/brand/logo.png'), true);
 assert.ok(fs.existsSync('content/recaps/_example.md'));
+const recaps = loadRecaps();
+assert.equal(recaps.length, 1);
+assert.equal(recaps[0].slug, '2026-11-22-osmanthus');
+assert.equal(recaps[0].title, '《主題調香 No. 01 晚寄的桂花》寄到了');
+assert.equal(recaps[0].date, '2026-11-22');
+assert.equal(recaps[0].eventId, 'osmanthus-tea-room-2026-11');
+assert.equal(recaps[0].photos.length, 3);
+assert.equal(recaps[0].photos[0].src, '/images/recaps/osmanthus-standee.webp');
+assert.match(recaps[0].body, /一共 12 位朋友來收信/);
+assert.match(recaps[0].body, /陳化/);
+assert.match(recaps[0].body, /Postèa/);
+assert.equal(recaps[0].body.includes('寵物'), false);
+assert.equal(recaps[0].body.includes('香料'), false);
+assert.equal(/[0-9]+\s*(?:g|克|公克)/i.test(recaps[0].body), false);
+for (const photo of recaps[0].photos) {
+  assert.ok(fs.existsSync(`public${photo.src}`), photo.src);
+  assert.ok(photo.alt);
+}
+assert.equal(fs.readFileSync('src/components/EventDetail.astro', 'utf8').includes('看這場的活動紀錄'), true);
+const ended = resolveSignup(session, at('2026-12-02T12:00:00+08:00'));
+assert.equal(ended.status, '已結束');
+assert.equal(ended.action, 'recent');
 
 console.log('check ok');

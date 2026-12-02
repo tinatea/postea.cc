@@ -77,6 +77,8 @@ export type Offerings = {
 export type RecapPhoto = {
   src: string;
   alt: string;
+  width?: number;
+  height?: number;
 };
 
 export type Recap = {
@@ -85,6 +87,7 @@ export type Recap = {
   date: string;
   excerpt: string;
   cover?: string;
+  eventId?: string;
   photos: RecapPhoto[];
   body: string;
 };

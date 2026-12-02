@@ -21,16 +21,25 @@ const html = renderMarkdown(recap.body);
       <h1>{recap.title}</h1>
       {recap.excerpt && <p class="lede">{recap.excerpt}</p>}
     </header>
-    {
-      recap.photos.length > 0 && (
-        <div class="gallery">
-          {recap.photos.map((photo) => (
-            <img src={photo.src} alt={photo.alt} loading="lazy" />
-          ))}
-        </div>
-      )
-    }
-    <div class="prose" set:html={html} />
+    <div class="stamp recap-card">
+      {
+        recap.photos.length > 0 && (
+          <div class="gallery">
+            {recap.photos.map((photo) => (
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                width={photo.width}
+                height={photo.height}
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </div>
+        )
+      }
+      <div class="prose" set:html={html} />
+    </div>
     <p><a class="text-link" href="/recaps">回到活動紀錄</a></p>
   </article>
 </Base>

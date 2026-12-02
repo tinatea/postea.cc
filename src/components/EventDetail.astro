@@ -5,6 +5,7 @@ import { formatEventDate } from '../lib/classify.mjs';
 import { detailTime } from '../lib/schedule.mjs';
 import { resolveSignup } from '../lib/signup.mjs';
 import { venueNote } from '../lib/venues.mjs';
+import { loadRecaps } from '../lib/load';
 import type { WorkshopEvent } from '../lib/types';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 
 const { event } = Astro.props;
 const signup = resolveSignup(event);
+const recap = loadRecaps().find((item) => item.eventId === event.id);
 const place = venueNote(event.venue);
 const when = formatEventDate(event.date);
 const time = detailTime(event);
@@ -81,6 +83,13 @@ const facts = [
     )
   }
   <SignupActions event={event} featured showCalendarLink />
+  {
+    recap && (
+      <p class="recap-jump">
+        <a class="text-link" href={`/recaps/${recap.slug}`}>看這場的活動紀錄</a>
+      </p>
+    )
+  }
   {event.description && <p class="event-copy">{event.description}</p>}
   {
     event.takeHome && (
