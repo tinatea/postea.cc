@@ -5,6 +5,7 @@ import { marked } from 'marked';
 import { parseCsv } from './products.mjs';
 import { parseEventTimes } from './schedule.mjs';
 import { publishedOnly } from './signup.mjs';
+import { withoutPetFriendly } from './venues.mjs';
 import type { CourseOffering, CoursePrice, NewsItem, Offerings, Recap, SiteConfig, WorkshopEvent } from './types';
 
 const root = process.cwd();
@@ -60,7 +61,7 @@ export function normalizeEvent(raw: Record<string, unknown>, index: number): Wor
     doorTime: times.doorTime,
     schedule: times.schedule,
     timeNote: times.timeNote,
-    venue: asString(raw.venue),
+    venue: withoutPetFriendly(asString(raw.venue)),
     price: asString(raw.price),
     capacity: asString(raw.capacity),
     description: asString(raw.description),
@@ -313,7 +314,7 @@ export function parseNewsCsv(text: string): { items: NewsItem[]; error: string |
     items.push({
       date,
       title,
-      body: asString(record.body),
+      body: withoutPetFriendly(asString(record.body)),
       link,
       image,
     });
@@ -335,7 +336,7 @@ function loadLocalNews(): NewsItem[] {
       {
         date,
         title,
-        body: asString(record.body),
+        body: withoutPetFriendly(asString(record.body)),
         link: asString(record.link),
         image: asString(record.image),
       } satisfies NewsItem,

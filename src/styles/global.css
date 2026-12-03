@@ -639,16 +639,6 @@ main {
   }
 }
 
-.pet-note {
-  margin: 0 0 1rem;
-  max-width: 40rem;
-}
-
-.pet-care {
-  display: block;
-  margin-top: 0.3rem;
-}
-
 .event-copy {
   white-space: pre-line;
   max-width: 42rem;

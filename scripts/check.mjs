@@ -31,7 +31,7 @@ assert.equal(first.schedule, '14:00 開放入場｜14:30 開始｜預計 16:30 �
 assert.equal(first.timeNote, '結束後可留在現場交流到 17:30');
 assert.equal(first.registrationUrl, '');
 assert.equal(first.accentColor, '#D9A441');
-assert.equal(first.venue, '士林 凹屋珈琲（寵物友善）');
+assert.equal(first.venue, '士林 凹屋珈琲');
 assert.equal(first.price, 'NT$1,000／人（店內飲品任選一杯）');
 assert.equal(first.capacity, '限額 10 人，確定開課');
 assert.equal(first.id, 'osmanthus-tea-room-2026-11');
@@ -134,7 +134,8 @@ assert.equal(news[0].body.includes('2026-11-21'), false);
 assert.equal(news[0].body.includes('16:15'), false);
 assert.match(news[0].link, /postea\.cc\/events/);
 assert.match(news[0].body, /限額 10 人，確定開課/);
-assert.match(news[0].body, /士林 凹屋珈琲（寵物友善）/);
+assert.match(news[0].body, /士林 凹屋珈琲。/);
+assert.equal(news[0].body.includes('寵物'), false);
 assert.match(news[0].body, /NT\$1,000／人（店內飲品任選一杯）/);
 assert.equal(news[0].body.includes('桂花飲品'), false);
 
@@ -250,7 +251,7 @@ const session = {
   doorTime: '14:00',
   schedule: '14:00 開放入場｜14:30 開始｜預計 16:30 結束',
   timeNote: '結束後可留在現場交流到 17:30',
-  venue: '士林 凹屋珈琲（寵物友善）',
+  venue: '士林 凹屋珈琲',
   price: 'NT$1,000／人（店內飲品任選一杯）',
   capacity: '限額 10 人，確定開課',
   registrationUrl: '',
@@ -469,7 +470,8 @@ const place = venueNote(session.venue);
 assert.equal(place.address, '台北市士林區中山北路五段 505 巷 44 弄 2 號');
 assert.equal(place.transit, '捷運士林站 2 號出口，步行約 1–3 分鐘');
 assert.equal(place.mapUrl, 'https://maps.app.goo.gl/KLmqCZhYWMfzdTNSA');
-assert.equal(place.pet, '寵物友善，歡迎帶毛孩一起來');
+assert.equal(place.pet, undefined);
+assert.equal(place.petCare, undefined);
 assert.deepEqual(
   place.photos.map((photo) => photo.alt),
   ['凹屋珈琲的長桌', '凹屋珈琲的沙發角落'],
@@ -481,8 +483,6 @@ for (const photo of place.photos) {
   assert.equal(file.includes(Buffer.from('GPS')), false, `${photo.src} 仍有 GPS`);
 }
 assert.equal(venueNote('台北市區')?.photos, undefined);
-assert.match(place.petCare, /香料和酒精對貓咪、鳥寶寶比較刺激/);
-assert.equal(place.petCare.includes('精油'), false);
 assert.equal(venueNote('台北市區'), null);
 assert.equal(JSON.stringify(detailLd).includes('505 巷'), false);
 
@@ -591,6 +591,12 @@ for (const photo of recaps[0].photos) {
   assert.ok(photo.alt);
 }
 assert.equal(fs.readFileSync('src/components/EventDetail.astro', 'utf8').includes('看這場的活動紀錄'), true);
+const eventPage = fs.readFileSync('src/components/EventDetail.astro', 'utf8');
+assert.equal(eventPage.includes('寵物友善'), false);
+assert.equal(eventPage.includes('毛孩'), false);
+const petVenue = parseEventsCsv('活動名稱,日期,地點\n測試場,2026-12-01,士林 凹屋珈琲（寵物友善）\n');
+assert.equal(petVenue.error, null);
+assert.equal(petVenue.events[0].venue, '士林 凹屋珈琲');
 const ended = resolveSignup(session, at('2026-12-02T12:00:00+08:00'));
 assert.equal(ended.status, '已結束');
 assert.equal(ended.action, 'recent');
