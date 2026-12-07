@@ -577,6 +577,50 @@ assert.equal(recaps[0].date, '2026-11-22');
 assert.equal(recaps[0].eventId, 'osmanthus-tea-room-2026-11');
 assert.equal(recaps[0].photos.length, 3);
 assert.equal(recaps[0].photos[0].src, '/images/recaps/osmanthus-standee.webp');
+assert.equal(recaps[0].share, '/recaps/2026-11-22-osmanthus-og.jpg');
+assert.equal(recaps[0].shareAlt, '《主題調香 No. 01 晚寄的桂花》活動紀錄');
+assert.equal(recaps[0].shareWidth, 1600);
+assert.equal(recaps[0].shareHeight, 900);
+function jpegSize(file) {
+  const data = fs.readFileSync(file);
+  let index = 2;
+  while (index < data.length - 8) {
+    if (data[index] !== 0xff) {
+      index += 1;
+      continue;
+    }
+    const marker = data[index + 1];
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      return { height: data.readUInt16BE(index + 5), width: data.readUInt16BE(index + 7) };
+    }
+    if (marker === 0xd8 || marker === 0xd9) {
+      index += 2;
+      continue;
+    }
+    index += 2 + data.readUInt16BE(index + 2);
+  }
+  throw new Error(`找不到 JPEG 尺寸：${file}`);
+}
+const recapOg = jpegSize(`public${recaps[0].share}`);
+assert.equal(recapOg.width, recaps[0].shareWidth);
+assert.equal(recapOg.height, recaps[0].shareHeight);
+const yishiOg = jpegSize('public/events/yishi-shanhai-2026-12-og.jpg');
+assert.equal(yishiOg.width, 1600);
+assert.equal(yishiOg.height, 900);
+const yishiArt = themeArt({
+  id: 'yishi-shanhai-2026-12',
+  title: '《異市界山海線》',
+  coverImage: '/events/yishi-shanhai-2026-12-og.jpg',
+  shareWidth: 1600,
+  shareHeight: 900,
+});
+assert.equal(yishiArt.shareWidth, yishiOg.width);
+assert.equal(yishiArt.shareHeight, yishiOg.height);
+const osmanthusShare = fs.readFileSync('public/themes/theme-2026-11-osmanthus-tea-room-share.png');
+assert.equal(osmanthusShare.readUInt32BE(16), 1200);
+assert.equal(osmanthusShare.readUInt32BE(20), 630);
+assert.match(fontLink, /canonicalPath = path === '\/' \? '\/' : `\$\{path\}\/`;/);
+assert.match(fontLink, /wideShare \? 'summary_large_image' : 'summary'/);
 assert.match(recaps[0].body, /一共 12 位朋友來收信/);
 assert.equal(recaps[0].body.includes('陳化'), false);
 assert.equal(recaps[0].excerpt.includes('陳化'), false);

@@ -48,10 +48,14 @@ export function themeArt(event) {
   const builtin = THEME_ART[event?.id || ''] || null;
   const custom = String(event?.coverImage || '').trim();
   if (/^(https?:\/\/|\/)/i.test(custom)) {
+    const shareWidth = Number(event?.shareWidth);
+    const shareHeight = Number(event?.shareHeight);
     return {
       alt: builtin?.alt || String(event?.title || '活動封面'),
       custom,
       share: custom,
+      ...(Number.isInteger(shareWidth) && shareWidth > 0 ? { shareWidth } : {}),
+      ...(Number.isInteger(shareHeight) && shareHeight > 0 ? { shareHeight } : {}),
     };
   }
   return builtin;

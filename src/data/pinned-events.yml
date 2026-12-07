@@ -13,4 +13,6 @@
   booking: onsite
   template: tour
   coverImage: /events/yishi-shanhai-2026-12-og.jpg
+  shareWidth: 1600
+  shareHeight: 900
   registrationUrl: ""

@@ -19,7 +19,9 @@ interface Props {
 const { title, description, home = false, jsonLdExtra, image: imagePath, imageAlt, imageWidth, imageHeight } = Astro.props;
 const site = loadSite();
 const path = Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/$/, '') || '/';
-const canonical = new URL(path, Astro.site ?? site.siteUrl).href;
+const canonicalPath = path === '/' ? '/' : `${path}/`;
+const canonical = new URL(canonicalPath, Astro.site ?? site.siteUrl).href;
+const wideShare = Boolean(imagePath && imageWidth && imageHeight && imageWidth > imageHeight);
 const documentTitle = home ? `${site.name}｜${site.tagline}` : `${title}｜${site.name}`;
 const brandImage = new URL('/brand/og.png', Astro.site ?? site.siteUrl).href;
 const image = imagePath
@@ -61,7 +63,7 @@ const jsonLd = {
     {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
     {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
     <meta property="og:image:alt" content={shareAlt} />
-    <meta name="twitter:card" content={imagePath ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:card" content={wideShare ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={documentTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />

@@ -24,6 +24,8 @@ export type WorkshopEvent = {
   signupMethod?: string;
   booking?: string;
   template?: string;
+  shareWidth?: number;
+  shareHeight?: number;
 };
 
 export type SiteConfig = {
@@ -91,6 +93,10 @@ export type Recap = {
   date: string;
   excerpt: string;
   cover?: string;
+  share?: string;
+  shareAlt?: string;
+  shareWidth?: number;
+  shareHeight?: number;
   eventId?: string;
   photos: RecapPhoto[];
   body: string;

@@ -4,6 +4,10 @@ date: "2026-11-22"
 excerpt: 第一場主題調香，12 位朋友來收信。
 event: osmanthus-tea-room-2026-11
 cover: /images/recaps/osmanthus-standee.webp
+share: /recaps/2026-11-22-osmanthus-og.jpg
+shareAlt: 《主題調香 No. 01 晚寄的桂花》活動紀錄
+shareWidth: 1600
+shareHeight: 900
 photos:
   - src: /images/recaps/osmanthus-standee.webp
     alt: 凹屋珈琲門口的木框立牌，上面貼著晚寄的桂花活動海報。

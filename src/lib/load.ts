@@ -23,6 +23,11 @@ function asString(value: unknown): string {
   return String(value).trim();
 }
 
+function asPositiveInt(value: unknown): number | undefined {
+  const n = typeof value === 'number' ? value : Number(asString(value));
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
 const ACCENT = /^#[0-9A-Fa-f]{6}$/;
 
 export function loadSite(): SiteConfig {
@@ -78,6 +83,8 @@ export function normalizeEvent(raw: Record<string, unknown>, index: number): Wor
     template: asString(raw.template),
     endDate: asString(raw.endDate).slice(0, 10),
     whenLabel: asString(raw.whenLabel),
+    shareWidth: asPositiveInt(raw.shareWidth),
+    shareHeight: asPositiveInt(raw.shareHeight),
   };
 }
 
@@ -512,6 +519,10 @@ export function loadRecaps(): Recap[] {
           date,
           excerpt: asString(data.excerpt),
           cover: asString(data.cover) || undefined,
+          share: asString(data.share) || undefined,
+          shareAlt: asString(data.shareAlt) || undefined,
+          shareWidth: asPositiveInt(data.shareWidth),
+          shareHeight: asPositiveInt(data.shareHeight),
           eventId: asString(data.event) || undefined,
           photos: asPhotos(data.photos),
           body: body.trim(),

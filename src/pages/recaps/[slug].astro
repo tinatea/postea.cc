@@ -14,7 +14,14 @@ const { recap } = Astro.props;
 const html = renderMarkdown(recap.body);
 ---
 
-<Base title={recap.title} description={recap.excerpt || recap.title}>
+<Base
+  title={recap.title}
+  description={recap.excerpt || recap.title}
+  image={recap.share}
+  imageAlt={recap.shareAlt}
+  imageWidth={recap.shareWidth}
+  imageHeight={recap.shareHeight}
+>
   <article class="wrap">
     <header class="page-head">
       <p class="kicker">{formatEventDate(recap.date)}</p>
