@@ -2,6 +2,8 @@ export type WorkshopEvent = {
   id: string;
   title: string;
   date: string;
+  endDate?: string;
+  whenLabel?: string;
   startTime: string;
   endTime: string;
   doorTime: string;
@@ -20,6 +22,8 @@ export type WorkshopEvent = {
   signupOpen?: string;
   signupClose?: string;
   signupMethod?: string;
+  booking?: string;
+  template?: string;
 };
 
 export type SiteConfig = {

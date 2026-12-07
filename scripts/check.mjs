@@ -3,8 +3,8 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import yaml from 'js-yaml';
 import { splitEvents, formatEventDate } from '../src/lib/classify.mjs';
-import { buildMonthGrid, defaultMonth, shortEventName } from '../src/lib/calendar.mjs';
-import { eventsFromCsv, loadOfferings, loadRecaps, parseEventsCsv, parseNewsCsv } from '../src/lib/load.ts';
+import { buildMonthGrid, defaultMonth, eventDays, shortEventName } from '../src/lib/calendar.mjs';
+import { eventsFromCsv, loadOfferings, loadRecaps, mergePinnedEvents, parseEventsCsv, parseNewsCsv } from '../src/lib/load.ts';
 import {
   eventJsonLd,
   isPromoted,
@@ -600,5 +600,68 @@ assert.equal(petVenue.events[0].venue, '士林 凹屋珈琲');
 const ended = resolveSignup(session, at('2026-12-02T12:00:00+08:00'));
 assert.equal(ended.status, '已結束');
 assert.equal(ended.action, 'recent');
+
+const tourPage = fs.readFileSync('src/components/MarketTour.astro', 'utf8');
+const tourData = fs.readFileSync('src/data/pinned-events.yml', 'utf8');
+const tourText = `${tourPage}\n${tourData
+  .split('\n')
+  .filter((line) => !line.trim().startsWith('#'))
+  .join('\n')}`;
+for (const banned of ['ml', '毫升', '入場費', 'LINE', 'line.me', '景點舉例', '沿途停靠', '4/6/6', '16 個', '16個', '活動資訊放在主頁', '報名中', '前往報名', 'Postéa', '#']) {
+  assert.equal(tourText.includes(banned), false, `市集頁不該出現 ${banned}`);
+}
+for (const required of [
+  '途經：',
+  '第一站｜浮光海岸',
+  '第二站｜雲棲莊園',
+  '第三站｜暮色山林',
+  '晨光棧橋',
+  '燈塔浪花',
+  '蜜桃果園',
+  '玫瑰溫室',
+  '檜木林道',
+  '山頂營火',
+  '現場預約',
+  '市集報名（主辦單位表單）',
+  'https://forms.gle/ihUzeLUuxm29xaob8',
+  'target="_blank"',
+  'noopener',
+  '進場市集請先用主辦單位的表單報名',
+  'NT$800／人',
+]) {
+  assert.equal(tourText.includes(required), true, `市集頁缺少 ${required}`);
+}
+assert.equal(shortEventName('《異市界山海線》'), '異市界山海線');
+const tour = {
+  id: 'yishi-shanhai-2026-12',
+  title: '《異市界山海線》',
+  date: '2026-12-19',
+  endDate: '2026-12-20',
+  startTime: '14:00',
+  endTime: '20:30',
+  venue: '伍拾玖！香語所攤位',
+  price: 'NT$800／人',
+  booking: 'onsite',
+  registrationUrl: '',
+};
+assert.deepEqual(eventDays(tour), ['2026-12-19', '2026-12-20']);
+const beforeTour = resolveSignup(tour, at('2026-12-07T12:00:00+08:00'));
+assert.equal(beforeTour.status, '現場預約');
+assert.equal(beforeTour.action, 'onsite');
+assert.equal(beforeTour.openLabel, '');
+const duringTour = resolveSignup(tour, at('2026-12-19T18:00:00+08:00'));
+assert.equal(duringTour.status, '現場預約');
+assert.equal(duringTour.action, 'onsite');
+const lastHour = resolveSignup(tour, at('2026-12-20T20:29:00+08:00'));
+assert.equal(lastHour.status, '現場預約');
+assert.equal(resolveSignup(tour, at('2026-12-20T20:30:00+08:00')).status, '已結束');
+const tourLd = eventJsonLd(tour, { siteUrl: 'https://postea.cc' }, at('2026-12-07T12:00:00+08:00'));
+assert.equal(tourLd.offers, undefined);
+assert.equal(JSON.stringify(tourLd).includes('streetAddress'), false);
+assert.equal(tourLd.location.name, '伍拾玖！香語所攤位');
+assert.equal(isPromoted(tour, at('2026-12-07T12:00:00+08:00')), true);
+const sheetClash = mergePinnedEvents([{ id: 'yishi-shanhai-2026-12', date: '2026-12-19' }], [tour]);
+assert.equal(sheetClash.length, 1);
+assert.equal(mergePinnedEvents([{ id: 'osmanthus-tea-room-2026-11', date: '2026-11-22' }], [tour]).length, 2);
 
 console.log('check ok');

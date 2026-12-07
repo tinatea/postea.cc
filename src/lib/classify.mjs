@@ -23,11 +23,17 @@ export function taipeiToday(now = new Date()) {
  * @param {{ date: string, startTime?: string }[]} events
  * @param {string} today
  */
+function lastDay(event) {
+  const end = String(event?.endDate || '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(end) && end >= event.date) return end;
+  return event.date;
+}
+
 export function splitEvents(events, today) {
   const bySchedule = (a, b) =>
     a.date.localeCompare(b.date) || (a.startTime || '').localeCompare(b.startTime || '');
-  const upcoming = events.filter((event) => event.date >= today).sort(bySchedule);
-  const past = events.filter((event) => event.date < today).sort((a, b) => bySchedule(b, a));
+  const upcoming = events.filter((event) => lastDay(event) >= today).sort(bySchedule);
+  const past = events.filter((event) => lastDay(event) < today).sort((a, b) => bySchedule(b, a));
   return { upcoming, past };
 }
 

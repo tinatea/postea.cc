@@ -644,6 +644,54 @@ main {
   max-width: 42rem;
 }
 
+.market-poster {
+  width: min(100%, 28rem);
+  height: auto;
+  margin: 0 auto 1.1rem;
+  display: block;
+}
+
+.route {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0 1.1rem;
+  display: grid;
+  gap: 0.95rem;
+}
+
+.route p {
+  margin: 0;
+}
+
+.route-stop {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.route-via {
+  margin-top: 0.2rem;
+  color: var(--color-teal-deep);
+}
+
+.market-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+  margin-top: 1.1rem;
+}
+
+.market-note {
+  flex: 1 0 100%;
+  margin: 0;
+  max-width: 36rem;
+  line-height: 1.7;
+}
+
+.market-note a {
+  color: var(--color-teal-deep);
+}
+
 .takehome {
   margin: 1rem 0 0;
   padding-top: 0.8rem;
@@ -1226,7 +1274,8 @@ main {
   .event-actions .button-ghost,
   .event-actions .pending,
   .contact-actions .button,
-  .price-actions .button {
+  .price-actions .button,
+  .market-form .button {
     width: 100%;
   }
 }

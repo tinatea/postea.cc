@@ -74,7 +74,33 @@ export function normalizeEvent(raw: Record<string, unknown>, index: number): Wor
     signupClose: asString(raw.signupClose),
     signupMethod: asString(raw.signupMethod),
     coverImage: asString(raw.coverImage),
+    booking: asString(raw.booking),
+    template: asString(raw.template),
+    endDate: asString(raw.endDate).slice(0, 10),
+    whenLabel: asString(raw.whenLabel),
   };
+}
+
+export function mergePinnedEvents(events: WorkshopEvent[], pinned: WorkshopEvent[]): WorkshopEvent[] {
+  const ids = new Set(events.map((event) => event.id));
+  const extra = pinned.filter((event) => {
+    if (!ids.has(event.id)) return true;
+    console.warn(`[postea] 試算表已有活動代號 ${event.id}，略過網站內建的同一場，避免重複。`);
+    return false;
+  });
+  return [...events, ...extra];
+}
+
+function loadPinnedEvents(): WorkshopEvent[] {
+  const file = 'src/data/pinned-events.yml';
+  if (!fs.existsSync(path.join(root, file))) return [];
+  const raw = readYaml(file);
+  const list = Array.isArray(raw) ? raw : [];
+  return list.flatMap((item, index) => {
+    if (!item || typeof item !== 'object') return [];
+    const event = normalizeEvent(item as Record<string, unknown>, index);
+    return event ? [event] : [];
+  });
 }
 
 function loadLocalEvents(): WorkshopEvent[] {
@@ -231,11 +257,11 @@ async function loadEventsOnce(): Promise<WorkshopEvent[]> {
   const sheetId = loadSite().sheetId;
   if (process.env.POSTEA_LOCAL_DATA === '1') {
     console.warn(`[postea] 活動：POSTEA_LOCAL_DATA=1，使用 src/data/events.yml（${local.length} 場）`);
-    return local;
+    return mergePinnedEvents(local, loadPinnedEvents());
   }
   if (!sheetId) {
     console.warn(`[postea] 活動：沒有填 sheetId，使用 src/data/events.yml（${local.length} 場）`);
-    return local;
+    return mergePinnedEvents(local, loadPinnedEvents());
   }
   try {
     const text = await fetchSheetCsv(sheetId, EVENTS_TAB);
@@ -243,10 +269,10 @@ async function loadEventsOnce(): Promise<WorkshopEvent[]> {
     if (parsed.error) throw new Error(parsed.error);
     const published = publishedOnly(parsed.events);
     console.warn(`[postea] 活動：使用 Google 試算表「${EVENTS_TAB}」（${published.length} 場）`);
-    return published;
+    return mergePinnedEvents(published, loadPinnedEvents());
   } catch (error) {
     console.warn(`[postea] 活動：試算表讀取或格式有問題，改用 src/data/events.yml（${local.length} 場）。原因：${error}`);
-    return local;
+    return mergePinnedEvents(local, loadPinnedEvents());
   }
 }
 

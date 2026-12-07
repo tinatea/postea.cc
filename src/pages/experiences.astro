@@ -11,7 +11,7 @@ import type { WorkshopEvent } from '../lib/types';
 const site = loadSite();
 const { explore, gathering, choose } = loadOfferings();
 const { upcoming } = splitEvents(await loadEvents(), taipeiToday());
-const next = upcoming.find((event) => isPromoted(event));
+const next = upcoming.find((event) => isPromoted(event) && event.booking !== 'onsite');
 
 function themeWhen(event: WorkshopEvent) {
   const [, month, day] = event.date.split('-');

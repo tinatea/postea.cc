@@ -1,0 +1,16 @@
+# 不進 Google 試算表的活動。試算表若已有相同活動代號，建置會略過這裡，避免兩場重複。
+- id: yishi-shanhai-2026-12
+  title: "《異市界山海線》"
+  date: "2026-12-19"
+  endDate: "2026-12-20"
+  whenLabel: "12/19（六）、12/20（日）"
+  startTime: "14:00"
+  endTime: "20:30"
+  venue: "伍拾玖！香語所攤位"
+  price: "NT$800／人"
+  capacity: "每班 1–2 位"
+  description: "伍拾玖！四週年小市情〈你好，異市〉限定出團。海岸、莊園、山林三站，約 20 分鐘。當天到攤位現場預約。"
+  booking: onsite
+  template: tour
+  coverImage: /events/yishi-shanhai-2026-12-og.jpg
+  registrationUrl: ""

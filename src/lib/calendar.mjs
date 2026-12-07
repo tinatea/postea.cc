@@ -37,9 +37,11 @@ export function buildMonthGrid(year, month) {
 
 /** @param {string} title */
 export function shortEventName(title) {
-  const quoted = title.match(/「([^」]+)」/);
+  const book = String(title || '').match(/《([^》]+)》/);
+  if (book?.[1]) return book[1];
+  const quoted = String(title || '').match(/「([^」]+)」/);
   if (quoted?.[1]) return quoted[1];
-  const compact = title.replace(/\s+/g, '');
+  const compact = String(title || '').replace(/\s+/g, '');
   return compact.length > 6 ? compact.slice(0, 6) : compact;
 }
 
@@ -75,6 +77,21 @@ export function monthsToBuild(events, today) {
 /** @param {string} key */
 export function monthHref(key) {
   return `/events/${key}`;
+}
+
+/** 活動佔的每一天。沒有結束日就只有開始那天。 */
+export function eventDays(event) {
+  const start = String(event?.date || '');
+  let end = String(event?.endDate || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start) end = start;
+  const days = [];
+  let cursor = start;
+  while (/^\d{4}-\d{2}-\d{2}$/.test(cursor) && cursor <= end && days.length < 14) {
+    days.push(cursor);
+    const [year, month, day] = cursor.split('-').map(Number);
+    cursor = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  }
+  return days;
 }
 
 /**

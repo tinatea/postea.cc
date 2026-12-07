@@ -9,6 +9,7 @@ import { themeArt } from '../lib/theme-art.mjs';
 import {
   buildMonthGrid,
   eventsInMonth,
+  eventDays,
   monthHref,
   monthKey,
   shiftMonth,
@@ -32,10 +33,13 @@ const weeks: (number | null)[][] = [];
 for (let index = 0; index < grid.length; index += 7) weeks.push(grid.slice(index, index + 7));
 const byDay = new Map<number, WorkshopEvent[]>();
 for (const event of monthEvents) {
-  const day = Number(event.date.slice(8, 10));
-  const list = byDay.get(day) ?? [];
-  list.push(event);
-  byDay.set(day, list);
+  for (const iso of eventDays(event)) {
+    if (!iso.startsWith(`${key}-`)) continue;
+    const day = Number(iso.slice(8, 10));
+    const list = byDay.get(day) ?? [];
+    list.push(event);
+    byDay.set(day, list);
+  }
 }
 const todayDay = today.startsWith(`${key}-`) ? Number(today.slice(8, 10)) : 0;
 const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
@@ -157,6 +161,7 @@ const pillOnSage = '#ffffff';
     ) : (
       monthEvents.map((event) => {
         const time = compactTime(event);
+        const when = event.whenLabel || formatEventDate(event.date);
         const signup = resolveSignup(event);
         const art = themeArt(event);
         const [, monthNumber, dayNumber] = event.date.split('-');
@@ -177,7 +182,7 @@ const pillOnSage = '#ffffff';
                 <a href={`/events/${event.id}/`}>{event.title}</a>
               </h3>
               <p class="signup-status" role="status">{signup.status}</p>
-              <p class="month-when">{formatEventDate(event.date)}{time && `　${time}`}</p>
+              <p class="month-when">{when}{time && `　${time}`}</p>
               {event.venue && <p>{event.venue}</p>}
               {event.price && <p class="month-price">{event.price}</p>}
               <SignupActions event={event} />

@@ -93,18 +93,25 @@ function startStamp(event) {
   return `${event.date}T${clockOf(event.startTime) || '00:00:00'}`;
 }
 
-/** 有寫結束時間、且晚於開始，才算明確的結束。 */
+function spanEndDay(event) {
+  const endDate = String(event.endDate || '').trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(endDate) && endDate >= String(event.date || '')) return endDate;
+  return event.date;
+}
+
+/** 有寫結束時間、且晚於開始，才算明確的結束。跨日的結束日另計。 */
 function explicitEndStamp(event) {
   const end = clockOf(event.endTime);
   const start = clockOf(event.startTime);
   if (!end) return '';
-  if (start && end <= start) return '';
-  return `${event.date}T${end}`;
+  const day = spanEndDay(event);
+  if (day === event.date && start && end <= start) return '';
+  return `${day}T${end}`;
 }
 
-/** 沒寫結束時間，活動日結束（23:59:59）才算已結束。 */
+/** 沒寫結束時間，最後一天結束（23:59:59）才算已結束。 */
 function endedStamp(event) {
-  return explicitEndStamp(event) || `${event.date}T23:59:59`;
+  return explicitEndStamp(event) || `${spanEndDay(event)}T23:59:59`;
 }
 
 function closeStamp(event, endAt) {
@@ -138,9 +145,11 @@ export function resolveSignup(event, now = new Date()) {
   const openAt = parseTaipeiStamp(event.signupOpen, 'start');
   const beforeOpen = !openAt || nowAt < openAt;
 
+  const onsite = String(event.booking || '').trim() === 'onsite';
   let status = '即將開放';
   if (known === '已取消') status = '已取消';
   else if (nowAt >= endAt) status = '已結束';
+  else if (onsite) status = '現場預約';
   else if (nowAt >= closeAt) status = '報名截止';
   else if (beforeOpen || known === '即將開放' || known === '') status = '即將開放';
   else if (known === '已額滿') status = '已額滿';
@@ -150,6 +159,7 @@ export function resolveSignup(event, now = new Date()) {
   if (status === '報名中') action = 'form';
   else if (status === '已額滿') action = 'others';
   else if (status === '已結束') action = 'recent';
+  else if (status === '現場預約') action = 'onsite';
 
   const openText = formatTaipeiInput(event.signupOpen);
   const openLabel =
@@ -168,7 +178,7 @@ export function isPromoted(event, now = new Date()) {
 
 /** @param {{ title?: string, date: string, startTime?: string, endTime?: string, venue?: string, price?: string }} event */
 export function eventSummary(event) {
-  const when = formatEventDate(event.date);
+  const when = event.whenLabel || formatEventDate(event.date);
   const time = detailTime(event);
   const schedule = [when, time].filter(Boolean).join(' ');
   return [event.title, schedule, event.venue, event.price].filter(Boolean).join('，');

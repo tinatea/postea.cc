@@ -13,7 +13,7 @@ interface Props {
 
 const { event, featured = false } = Astro.props;
 const signup = resolveSignup(event);
-const when = formatEventDate(event.date);
+const when = event.whenLabel || formatEventDate(event.date);
 const time = compactTime(event);
 const facts = [
   ['日期', when],

@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CalendarMonth from '../../components/CalendarMonth.astro';
 import EventDetail from '../../components/EventDetail.astro';
+import MarketTour from '../../components/MarketTour.astro';
 import { monthsToBuild, parseMonth } from '../../lib/calendar.mjs';
 import { taipeiToday } from '../../lib/classify.mjs';
 import { loadEvents, loadSite } from '../../lib/load';
@@ -71,7 +72,7 @@ if (jsonLdExtra && art) {
       imageHeight={art?.shareHeight}
     >
       <div class="wrap">
-        <EventDetail event={event} />
+        {event.template === 'tour' ? <MarketTour event={event} /> : <EventDetail event={event} />}
       </div>
     </Base>
   ) : (
