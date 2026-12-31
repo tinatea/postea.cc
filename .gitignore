@@ -3,3 +3,8 @@ dist/
 .astro/
 .DS_Store
 *.log
+.env
+booking/node_modules/
+booking/.wrangler/
+booking/.dev.vars
+booking/worker-configuration.d.ts.bak

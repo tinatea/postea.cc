@@ -1,0 +1,20 @@
+{
+  "name": "postea-booking",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply postea-booking --local",
+    "db:seed:local": "wrangler d1 execute postea-booking --local --file=./seed/local.sql"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251231.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "better-sqlite3": "^12.5.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.54.0"
+  }
+}

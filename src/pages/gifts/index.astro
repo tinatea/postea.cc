@@ -1,0 +1,115 @@
+---
+import Base from '../../layouts/Base.astro';
+const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
+---
+
+<Base title="購買禮券" description="選方案與人數，寫下收禮人與祝福，付款後即可把電子禮券轉給對方。">
+  <div class="wrap booking-wrap">
+    <header class="page-head">
+      <p class="kicker">送禮</p>
+      <h1>把一段調香時光寄出去</h1>
+      <p class="lede">禮券綁定方案與人數。付款成功後會產生兌換碼，以及可以轉傳的電子禮券頁。</p>
+    </header>
+    <section class="stamp booking-panel">
+      <p id="status" class="form-status" hidden></p>
+      <form id="gift-form" class="stack-form">
+        <label>方案
+          <select name="planCode" id="planCode" required></select>
+        </label>
+        <label>人數
+          <select name="partySize" id="partySize" required></select>
+        </label>
+        <label>你的名字<input name="buyerName" required autocomplete="name" /></label>
+        <label>你的 Email<input name="buyerEmail" type="email" required autocomplete="email" /></label>
+        <label>收禮人名字<input name="recipientName" required /></label>
+        <label>祝福語<textarea name="message" rows="3" maxlength="200"></textarea></label>
+        <p class="price-desc" id="gift-amount"></p>
+        <button class="button" type="submit">確認並前往付款</button>
+      </form>
+    </section>
+  </div>
+</Base>
+
+<script define:vars={{ api }}>
+  const statusEl = document.getElementById('status');
+  const planSelect = document.getElementById('planCode');
+  const partySelect = document.getElementById('partySize');
+  const amountEl = document.getElementById('gift-amount');
+  let plans = [];
+
+  function showStatus(message) {
+    statusEl.hidden = !message;
+    statusEl.textContent = message || '';
+  }
+
+  function currentPlan() {
+    return plans.find((plan) => plan.code === planSelect.value);
+  }
+
+  function fillParty() {
+    const plan = currentPlan();
+    partySelect.innerHTML = '';
+    if (!plan) return;
+    for (let size = plan.minParty; size <= plan.maxParty; size += 1) {
+      const option = document.createElement('option');
+      option.value = String(size);
+      option.textContent = `${size} 人`;
+      partySelect.appendChild(option);
+    }
+    fillAmount();
+  }
+
+  function fillAmount() {
+    const plan = currentPlan();
+    const size = Number(partySelect.value);
+    const price = plan?.prices?.find((item) => item.partySize === size);
+    amountEl.textContent = price ? `合計 NT$${price.total.toLocaleString('zh-TW')}` : '';
+  }
+
+  async function boot() {
+    if (!api) {
+      showStatus('禮券系統尚未接上。請先私訊詢問。');
+      return;
+    }
+    const response = await fetch(`${api}/api/plans`);
+    const data = await response.json();
+    plans = (data.plans || []).filter((plan) => plan.giftable && plan.pricePublished);
+    planSelect.innerHTML = plans.map((plan) => `<option value="${plan.code}">${plan.name}</option>`).join('');
+    const wanted = new URLSearchParams(location.search).get('plan');
+    if (wanted && plans.some((plan) => plan.code === wanted)) planSelect.value = wanted;
+    fillParty();
+  }
+
+  planSelect.addEventListener('change', fillParty);
+  partySelect.addEventListener('change', fillAmount);
+
+  document.getElementById('gift-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    showStatus('正在建立禮券訂單…');
+    const form = new FormData(event.target);
+    const response = await fetch(`${api}/api/gifts`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(form.entries())),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      showStatus(data.error || '無法建立禮券');
+      return;
+    }
+    const pay = document.createElement('form');
+    pay.method = 'POST';
+    pay.action = data.checkout.action;
+    Object.entries(data.checkout.fields).forEach(([key, value]) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = value;
+      pay.appendChild(input);
+    });
+    document.body.appendChild(pay);
+    pay.submit();
+  });
+
+  boot().catch(() => showStatus('暫時讀不到方案，請稍後再試。'));
+</script>

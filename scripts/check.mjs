@@ -211,6 +211,13 @@ assert.match(experiences, /私訊 X 預約/);
 assert.match(experiences, /site\.instagramDm/);
 assert.equal(experiences.includes('LINE'), false);
 assert.match(experiences, /calendar-blank/);
+assert.match(experiences, /為自己調一支香/);
+assert.match(experiences, /兩個人一起調/);
+assert.match(experiences, /補香/);
+assert.match(experiences, /href="\/book\/\?plan=solo"/);
+assert.match(experiences, /href="\/gifts\/\?plan=solo"/);
+assert.equal(experiences.includes('LINE'), false);
+assert.equal(/#[\w-]+/.test(experiences), false);
 for (const file of ['README.md', 'src/pages/experiences.astro', 'src/pages/index.astro', 'docs/維護說明.md']) {
   const text = fs.readFileSync(file, 'utf8');
   for (const retired of ['$1500', '$2500', '香遇淡香水', '香信', '香遇空間噴霧', '保養油', '＿＿']) {

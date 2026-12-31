@@ -9,9 +9,10 @@ import { loadEvents, loadOfferings, loadSite } from '../lib/load';
 import type { WorkshopEvent } from '../lib/types';
 
 const site = loadSite();
-const { explore, gathering, choose } = loadOfferings();
+const { gathering, choose } = loadOfferings();
 const { upcoming } = splitEvents(await loadEvents(), taipeiToday());
 const next = upcoming.find((event) => isPromoted(event) && event.booking !== 'onsite');
+const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
 
 function themeWhen(event: WorkshopEvent) {
   const [, month, day] = event.date.split('-');
@@ -21,57 +22,109 @@ function themeWhen(event: WorkshopEvent) {
   }).format(new Date(`${event.date}T12:00:00+08:00`));
   return `${Number(month)}.${day} ${weekday}. ${event.startTime}`;
 }
-
-const exploreTags = [explore.duration, explore.takeHome].filter(Boolean);
 ---
 
 <Base
   title="課程與體驗"
-  description="調香探索與體驗：一對一 NT$2,000，兩人同行每人 NT$1,800，三至四人同行每人 NT$1,600。成品是 30ml 淡香水或 50ml 空間噴霧（二選一）。每月主題調香：每人 NT$1,000（店內飲品任選一杯）。"
+  description="一對一調香：為自己調一支香、兩個人一起調，或把這段時光做成禮券。每月主題調香每人 NT$1,000（店內飲品任選一杯）。"
 >
   <div class="wrap">
     <header class="page-head">
       <p class="kicker">課程</p>
       <h1>課程與體驗</h1>
+      <p class="lede">選一個方案，挑一段只屬於你們的時間。Tina 會陪你從香料櫃裡，一支一支找出喜歡的味道。</p>
     </header>
 
-    <article class="stamp price-card">
-      <section class="price-sec" aria-labelledby="explore-title">
-        <p class="course-pill course-pill-sage">{explore.title}</p>
-        {explore.subtitle && <h2 id="explore-title" class="price-heading">{explore.subtitle}</h2>}
-        {explore.body && <p class="price-desc">{explore.body}</p>}
-        {
-          exploreTags.length > 0 && (
-            <ul class="price-tags">
-              {exploreTags.map((tag) => (
-                <li>{tag}</li>
-              ))}
-            </ul>
-          )
-        }
-        <PriceRows course={explore} />
-        {
-          (site.instagramDm || site.xUrl) && (
-            <div class="price-actions">
-              {
-                site.instagramDm && (
-                  <a class="button button-secondary" href={site.instagramDm} rel="noopener noreferrer">
-                    私訊 IG 預約
-                  </a>
-                )
-              }
-              {
-                site.xUrl && (
-                  <a class="button button-secondary" href={site.xUrl} rel="noopener noreferrer">
-                    私訊 X 預約
-                  </a>
-                )
-              }
-            </div>
-          )
-        }
-      </section>
+    <div class="plan-grid" id="plan-grid">
+      <article class="stamp plan-card" data-plan="solo">
+        <p class="course-pill course-pill-sage">一對一</p>
+        <h2 class="price-heading">為自己調一支香</h2>
+        <p class="price-desc">一個人來。慢慢聞香料、說喜歡的氣味和記憶，調成只屬於你的配方。</p>
+        <ul class="price-tags">
+          <li>1 人</li>
+          <li>約 1.5–2 小時</li>
+        </ul>
+        <div class="price-rows">
+          <div class="price-row">
+            <span>一人</span>
+            <span class="price-figure">
+              <strong><small>NT$</small><span data-price>2,000</span></strong>
+            </span>
+          </div>
+        </div>
+        <div class="price-actions">
+          <a class="button" href="/book/?plan=solo">預約</a>
+          <a class="button-ghost" href="/gifts/?plan=solo">送禮</a>
+        </div>
+      </article>
 
+      <article class="stamp plan-card" data-plan="together">
+        <p class="course-pill course-pill-flower">同行</p>
+        <h2 class="price-heading">兩個人一起調</h2>
+        <p class="price-desc">兩到四位一起來。同一個時段包場，各自聞香料、各自調出自己的那一瓶。</p>
+        <ul class="price-tags">
+          <li>2–4 人</li>
+          <li>約 1.5–2 小時</li>
+        </ul>
+        <div class="price-rows">
+          <div class="price-row">
+            <span>兩人同行</span>
+            <span class="price-figure">
+              <strong><small>每人</small><small>NT$</small><span data-price-2>1,800</span></strong>
+            </span>
+          </div>
+          <div class="price-row">
+            <span>三至四人同行</span>
+            <span class="price-figure">
+              <strong><small>每人</small><small>NT$</small><span data-price-3>1,600</span></strong>
+            </span>
+          </div>
+        </div>
+        <div class="price-actions">
+          <a class="button" href="/book/?plan=together">預約</a>
+          <a class="button-ghost" href="/gifts/?plan=together">送禮</a>
+        </div>
+      </article>
+
+      <article class="stamp plan-card" data-plan="refill">
+        <p class="course-pill course-pill-gold">回來再調</p>
+        <h2 class="price-heading">補香</h2>
+        <p class="price-desc">帶配方卡回來，再調一瓶。價格與開放時間由工作室設定。</p>
+        <ul class="price-tags">
+          <li>持配方卡</li>
+        </ul>
+        <p class="price-note refill-note" data-refill-note>價格即將公布</p>
+        <div class="price-actions">
+          <a class="button-ghost" href="/gifts/redeem/">用禮券兌換</a>
+        </div>
+      </article>
+    </div>
+
+    <p class="booking-note">線上預約需先付清。付款成功才算成立。一個時段只接一組客人。</p>
+    <p class="booking-note">
+      也可以
+      {
+        site.instagramDm && (
+          <a href={site.instagramDm} rel="noopener noreferrer">
+            私訊 IG 預約
+          </a>
+        )
+      }
+      {
+        site.xUrl && (
+          <>
+            {' '}
+            或{' '}
+            <a href={site.xUrl} rel="noopener noreferrer">
+              私訊 X 預約
+            </a>
+          </>
+        )
+      }
+      。
+    </p>
+
+    <article class="stamp price-card">
       <section class="price-sec" aria-labelledby="gathering-title">
         <p class="course-pill course-pill-flower">{gathering.title}</p>
         {gathering.subtitle && <h2 id="gathering-title" class="price-heading">{gathering.subtitle}</h2>}
@@ -114,3 +167,38 @@ const exploreTags = [explore.duration, explore.takeHome].filter(Boolean);
     </section>
   </div>
 </Base>
+
+<script define:vars={{ api }}>
+  if (api) {
+    fetch(`${api}/api/plans`)
+      .then((response) => response.json())
+      .then((data) => {
+        const plans = data.plans || [];
+        const solo = plans.find((plan) => plan.code === 'solo');
+        const together = plans.find((plan) => plan.code === 'together');
+        const refill = plans.find((plan) => plan.code === 'refill');
+        const soloPrice = solo?.prices?.find((price) => price.partySize === 1);
+        if (soloPrice) {
+          const el = document.querySelector('[data-plan="solo"] [data-price]');
+          if (el) el.textContent = soloPrice.unitPrice.toLocaleString('zh-TW');
+        }
+        const two = together?.prices?.find((price) => price.partySize === 2);
+        const three = together?.prices?.find((price) => price.partySize === 3);
+        if (two) {
+          const el = document.querySelector('[data-price-2]');
+          if (el) el.textContent = two.unitPrice.toLocaleString('zh-TW');
+        }
+        if (three) {
+          const el = document.querySelector('[data-price-3]');
+          if (el) el.textContent = three.unitPrice.toLocaleString('zh-TW');
+        }
+        const note = document.querySelector('[data-refill-note]');
+        if (note && refill) {
+          note.textContent = refill.pricePublished
+            ? `NT$${(refill.prices?.[0]?.unitPrice || 0).toLocaleString('zh-TW')}`
+            : refill.priceNote || '價格即將公布';
+        }
+      })
+      .catch(() => {});
+  }
+</script>

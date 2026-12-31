@@ -1,0 +1,271 @@
+---
+import Base from '../../layouts/Base.astro';
+const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
+---
+
+<Base title="預約調香" description="選擇方案、人數與時段，確認後前往付款。付款成功才算預約成立。">
+  <div class="wrap booking-wrap">
+    <header class="page-head">
+      <p class="kicker">預約</p>
+      <h1>預約一段調香時光</h1>
+      <p class="lede">一個時段只接一組客人。選好時段後請在保留時間內完成付款。</p>
+    </header>
+
+    <ol class="step-list" id="steps">
+      <li data-step="1">方案</li>
+      <li data-step="2">人數</li>
+      <li data-step="3">時段</li>
+      <li data-step="4">資料</li>
+      <li data-step="5">確認</li>
+    </ol>
+
+    <section class="stamp booking-panel" id="panel">
+      <p id="status" class="form-status" hidden></p>
+
+      <div data-view="1">
+        <h2>選方案</h2>
+        <div class="choice-list" id="plan-choices"></div>
+      </div>
+
+      <div data-view="2" hidden>
+        <h2>選人數</h2>
+        <div class="choice-list" id="party-choices"></div>
+      </div>
+
+      <div data-view="3" hidden>
+        <h2>選時段</h2>
+        <p class="price-desc">時間為台北時間。已被預約或保留中的時段不會出現。</p>
+        <div class="slot-list" id="slot-list"></div>
+      </div>
+
+      <div data-view="4" hidden>
+        <h2>聯絡資料</h2>
+        <form id="contact-form" class="stack-form">
+          <label>姓名<input name="contactName" required autocomplete="name" /></label>
+          <label>Email<input name="contactEmail" type="email" required autocomplete="email" /></label>
+          <label>電話<input name="contactPhone" type="tel" autocomplete="tel" /></label>
+          <label>想先說的話（可留空）<textarea name="note" rows="3"></textarea></label>
+          <button class="button" type="submit">下一步</button>
+        </form>
+      </div>
+
+      <div data-view="5" hidden>
+        <h2>付款前確認</h2>
+        <dl class="meta confirm-meta" id="confirm-meta"></dl>
+        <p>按下後會前往綠界信用卡付款頁。付款成功才算預約成立。</p>
+        <button class="button" type="button" id="pay-button">前往付款</button>
+      </div>
+
+      <div class="wizard-nav">
+        <button class="button-ghost" type="button" id="back-button" hidden>上一步</button>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script define:vars={{ api }}>
+  const state = {
+    step: 1,
+    plans: [],
+    plan: null,
+    partySize: 0,
+    slots: [],
+    slot: null,
+    contact: { contactName: '', contactEmail: '', contactPhone: '', note: '' },
+  };
+
+  const statusEl = document.getElementById('status');
+  const params = new URLSearchParams(location.search);
+
+  function showStatus(message) {
+    statusEl.hidden = !message;
+    statusEl.textContent = message || '';
+  }
+
+  function money(n) {
+    return `NT$${Number(n).toLocaleString('zh-TW')}`;
+  }
+
+  function formatWhen(iso) {
+    return new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'Asia/Taipei',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(iso));
+  }
+
+  function setStep(step) {
+    state.step = step;
+    document.querySelectorAll('[data-view]').forEach((el) => {
+      el.hidden = el.getAttribute('data-view') !== String(step);
+    });
+    document.querySelectorAll('#steps li').forEach((el) => {
+      el.classList.toggle('is-current', el.getAttribute('data-step') === String(step));
+    });
+    document.getElementById('back-button').hidden = step === 1;
+  }
+
+  function unitPrice() {
+    return state.plan?.prices?.find((price) => price.partySize === state.partySize);
+  }
+
+  function renderPlans() {
+    const root = document.getElementById('plan-choices');
+    root.innerHTML = '';
+    state.plans
+      .filter((plan) => plan.bookable && plan.pricePublished)
+      .forEach((plan) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'choice';
+        button.innerHTML = `<strong>${plan.name}</strong><span>${plan.summary}</span>`;
+        button.addEventListener('click', () => {
+          state.plan = plan;
+          state.partySize = plan.minParty;
+          renderParty();
+          setStep(plan.minParty === plan.maxParty ? 3 : 2);
+          if (plan.minParty === plan.maxParty) loadSlots();
+        });
+        root.appendChild(button);
+      });
+  }
+
+  function renderParty() {
+    const root = document.getElementById('party-choices');
+    root.innerHTML = '';
+    for (let size = state.plan.minParty; size <= state.plan.maxParty; size += 1) {
+      const price = state.plan.prices.find((item) => item.partySize === size);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice';
+      button.innerHTML = `<strong>${size} 人</strong><span>${price ? `每人 ${money(price.unitPrice)}，合計 ${money(price.total)}` : ''}</span>`;
+      button.addEventListener('click', () => {
+        state.partySize = size;
+        loadSlots();
+        setStep(3);
+      });
+      root.appendChild(button);
+    }
+  }
+
+  async function loadSlots() {
+    showStatus('正在讀取可預約時段…');
+    const response = await fetch(`${api}/api/slots?plan=${encodeURIComponent(state.plan.code)}`);
+    const data = await response.json();
+    state.slots = data.slots || [];
+    const root = document.getElementById('slot-list');
+    root.innerHTML = '';
+    if (!state.slots.length) {
+      root.innerHTML = '<p class="empty">目前沒有開放的時段。可以先私訊詢問。</p>';
+    }
+    state.slots.forEach((slot) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice slot-choice';
+      button.innerHTML = `<strong>${formatWhen(slot.startsAt)}</strong><span>整段包場</span>`;
+      button.addEventListener('click', () => {
+        state.slot = slot;
+        setStep(4);
+      });
+      root.appendChild(button);
+    });
+    showStatus('');
+  }
+
+  function renderConfirm() {
+    const price = unitPrice();
+    const rows = [
+      ['方案', state.plan.name],
+      ['人數', `${state.partySize} 人`],
+      ['時段', formatWhen(state.slot.startsAt)],
+      ['姓名', state.contact.contactName],
+      ['Email', state.contact.contactEmail],
+      ['電話', state.contact.contactPhone || '未填'],
+      ['金額', price ? money(price.total) : ''],
+    ];
+    document.getElementById('confirm-meta').innerHTML = rows
+      .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
+      .join('');
+  }
+
+  document.getElementById('contact-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    state.contact = {
+      contactName: String(form.get('contactName') || '').trim(),
+      contactEmail: String(form.get('contactEmail') || '').trim(),
+      contactPhone: String(form.get('contactPhone') || '').trim(),
+      note: String(form.get('note') || '').trim(),
+    };
+    renderConfirm();
+    setStep(5);
+  });
+
+  document.getElementById('back-button').addEventListener('click', () => {
+    if (state.step === 3 && state.plan.minParty === state.plan.maxParty) setStep(1);
+    else setStep(Math.max(1, state.step - 1));
+  });
+
+  document.getElementById('pay-button').addEventListener('click', async () => {
+    showStatus('正在保留時段…');
+    const response = await fetch(`${api}/api/bookings`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        planCode: state.plan.code,
+        partySize: state.partySize,
+        slotId: state.slot.id,
+        ...state.contact,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      showStatus(data.error || '無法建立預約');
+      return;
+    }
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = data.checkout.action;
+    Object.entries(data.checkout.fields).forEach(([key, value]) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = value;
+      form.appendChild(input);
+    });
+    document.body.appendChild(form);
+    form.submit();
+  });
+
+  async function boot() {
+    if (!api) {
+      showStatus('預約系統尚未接上。請先私訊 IG 或 X。');
+      return;
+    }
+    const response = await fetch(`${api}/api/plans`);
+    const data = await response.json();
+    state.plans = data.plans || [];
+    renderPlans();
+    const wanted = params.get('plan');
+    const plan = state.plans.find((item) => item.code === wanted && item.bookable && item.pricePublished);
+    if (plan) {
+      state.plan = plan;
+      state.partySize = plan.minParty;
+      renderParty();
+      if (plan.minParty === plan.maxParty) {
+        await loadSlots();
+        setStep(3);
+      } else {
+        setStep(2);
+      }
+    } else {
+      setStep(1);
+    }
+  }
+
+  boot().catch(() => showStatus('暫時讀不到預約資料，請稍後再試。'));
+</script>
