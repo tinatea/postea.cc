@@ -1,0 +1,94 @@
+---
+import Base from '../layouts/Base.astro';
+const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
+---
+
+<Base title="改期或取消" description="用確認信裡的連結改期或取消預約。" noindex>
+  <div class="wrap booking-wrap">
+    <header class="page-head">
+      <p class="kicker">預約</p>
+      <h1>改期或取消</h1>
+    </header>
+    <section class="stamp booking-panel">
+      <p id="status" class="form-status">正在讀取預約…</p>
+      <dl class="meta" id="manage-meta"></dl>
+      <div class="price-actions" id="manage-actions" hidden>
+        <button class="button-ghost" type="button" id="cancel-button">取消預約</button>
+      </div>
+      <div id="reschedule-panel" hidden>
+        <h2>改到其他時段</h2>
+        <div class="slot-list" id="slot-list"></div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script define:vars={{ api }}>
+  const token = new URLSearchParams(location.search).get('token') || '';
+  const statusEl = document.getElementById('status');
+
+  function formatWhen(iso) {
+    return new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(iso));
+  }
+
+  async function load() {
+    const response = await fetch(`${api}/api/manage?token=${encodeURIComponent(token)}`);
+    const data = await response.json();
+    if (!response.ok) {
+      statusEl.textContent = data.error || '連結無效';
+      return;
+    }
+    statusEl.textContent = data.policy?.reason || '';
+    document.getElementById('manage-meta').innerHTML = `
+      <div><dt>方案</dt><dd>${data.planName}</dd></div>
+      <div><dt>時段</dt><dd>${formatWhen(data.startsAt)}</dd></div>
+      <div><dt>狀態</dt><dd>${data.status}</dd></div>`;
+    document.getElementById('manage-actions').hidden = false;
+    document.getElementById('cancel-button').hidden = !data.policy?.canCancel;
+    if (data.policy?.canReschedule) {
+      document.getElementById('reschedule-panel').hidden = false;
+      const slotsResponse = await fetch(`${api}/api/slots?plan=${encodeURIComponent(data.planCode)}`);
+      const slotsData = await slotsResponse.json();
+      const root = document.getElementById('slot-list');
+      (slotsData.slots || []).forEach((slot) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'choice slot-choice';
+        button.textContent = formatWhen(slot.startsAt);
+        button.addEventListener('click', async () => {
+          const result = await fetch(`${api}/api/manage/reschedule`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ token, slotId: slot.id }),
+          });
+          const payload = await result.json();
+          statusEl.textContent = result.ok ? '已改期。' : payload.error;
+        });
+        root.appendChild(button);
+      });
+    }
+  }
+
+  document.getElementById('cancel-button').addEventListener('click', async () => {
+    const result = await fetch(`${api}/api/manage/cancel`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    const payload = await result.json();
+    statusEl.textContent = result.ok ? '已取消。' : payload.error;
+  });
+
+  load().catch(() => {
+    statusEl.textContent = '暫時讀不到這筆預約。';
+  });
+</script>

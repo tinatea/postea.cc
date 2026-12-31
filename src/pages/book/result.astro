@@ -1,0 +1,90 @@
+---
+import Base from '../../layouts/Base.astro';
+const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
+---
+
+<Base title="付款結果" description="查看預約或禮券的付款結果。" noindex>
+  <div class="wrap booking-wrap">
+    <header class="page-head">
+      <p class="kicker">付款</p>
+      <h1 id="result-title">正在確認付款結果</h1>
+    </header>
+    <section class="stamp" id="result-card">
+      <p id="result-copy">請稍候，我們正在確認這筆付款。</p>
+      <dl class="meta" id="result-meta"></dl>
+      <p><a class="button" href="/experiences/">回課程與體驗</a></p>
+    </section>
+  </div>
+</Base>
+
+<script define:vars={{ api }}>
+  const params = new URLSearchParams(location.search);
+  const tradeNo = params.get('tradeNo') || '';
+  const title = document.getElementById('result-title');
+  const copy = document.getElementById('result-copy');
+  const meta = document.getElementById('result-meta');
+
+  function formatWhen(iso) {
+    if (!iso) return '';
+    return new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(iso));
+  }
+
+  async function load() {
+    if (!api || !tradeNo) {
+      title.textContent = '找不到這筆付款';
+      copy.textContent = '請回到課程頁重新預約，或查看信箱裡的確認信。';
+      return;
+    }
+    for (let i = 0; i < 8; i += 1) {
+      const response = await fetch(`${api}/api/bookings/status?tradeNo=${encodeURIComponent(tradeNo)}`);
+      const data = await response.json();
+      if (!response.ok) {
+        title.textContent = '找不到這筆付款';
+        copy.textContent = data.error || '請稍後再試。';
+        return;
+      }
+      const paid = data.paymentStatus === 'paid' || data.bookingStatus === 'confirmed' || data.voucherStatus === 'unused';
+      if (paid) {
+        if (data.kind === 'gift') {
+          title.textContent = '禮券已購買完成';
+          copy.textContent = '電子禮券已經準備好，可以把連結轉給收禮的人。';
+          meta.innerHTML = `
+            <div><dt>方案</dt><dd>${data.planName} · ${data.partySize} 人</dd></div>
+            <div><dt>金額</dt><dd>NT$${Number(data.amount).toLocaleString('zh-TW')}</dd></div>
+            <div><dt>兌換碼</dt><dd>${data.code || ''}</dd></div>`;
+          if (data.publicToken) {
+            const link = document.createElement('p');
+            link.innerHTML = `<a class="button" href="/gifts/voucher/?t=${encodeURIComponent(data.publicToken)}">打開電子禮券</a>`;
+            document.getElementById('result-card').appendChild(link);
+          }
+        } else {
+          title.textContent = '預約已成立';
+          copy.textContent = '付款成功。地點確認後會再寄信通知。確認信也會寄到你的 email。';
+          meta.innerHTML = `
+            <div><dt>方案</dt><dd>${data.planName} · ${data.partySize} 人</dd></div>
+            <div><dt>時段</dt><dd>${formatWhen(data.startsAt)}</dd></div>
+            <div><dt>金額</dt><dd>NT$${Number(data.amount).toLocaleString('zh-TW')}</dd></div>
+            <div><dt>姓名</dt><dd>${data.contactName || ''}</dd></div>`;
+        }
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
+    title.textContent = '尚未收到付款成功';
+    copy.textContent = '若你已完成付款，請稍等幾分鐘後重新整理。時段只會短暫保留。';
+  }
+
+  load().catch(() => {
+    title.textContent = '暫時無法確認付款';
+    copy.textContent = '請稍後再試。';
+  });
+</script>

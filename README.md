@@ -49,4 +49,6 @@
 - Instagram [@postea.scent](https://www.instagram.com/postea.scent/)
 - X [@postea_scent](https://x.com/postea_scent)
 
+一對一調香的線上預約與禮券在 [`booking/`](booking/README.md)。前台頁面仍由這個 Astro 站建置。
+
 網站維護說明請見 [docs/維護說明.md](docs/維護說明.md)。

@@ -1,0 +1,317 @@
+---
+import Base from '../../layouts/Base.astro';
+const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
+---
+
+<Base title="預約後台" description="管理時段、預約、禮券與信件預覽。" noindex>
+  <div class="wrap admin-wrap">
+    <header class="page-head">
+      <p class="kicker">後台</p>
+      <h1>預約與禮券</h1>
+    </header>
+
+    <section class="stamp" id="login-panel">
+      <form id="login-form" class="stack-form">
+        <label>後台通行碼<input name="token" type="password" required /></label>
+        <button class="button" type="submit">進入</button>
+      </form>
+    </section>
+
+    <section id="admin-app" hidden>
+      <nav class="admin-tabs" aria-label="後台分頁">
+        <button type="button" data-tab="slots" class="is-current">時段</button>
+        <button type="button" data-tab="bookings">預約</button>
+        <button type="button" data-tab="gifts">禮券</button>
+        <button type="button" data-tab="outbox">信件</button>
+        <button type="button" data-tab="settings">設定</button>
+      </nav>
+
+      <section class="stamp admin-panel" data-panel="slots">
+        <h2>時段管理</h2>
+        <form id="slot-form" class="stack-form inline-form">
+          <label>日期<input name="date" type="date" required /></label>
+          <label>開始<input name="time" type="time" required /></label>
+          <label>時長（分鐘）<input name="durationMinutes" type="number" value="120" min="30" /></label>
+          <button class="button" type="submit">開放時段</button>
+        </form>
+        <p id="slot-status" class="form-status"></p>
+        <div id="slot-table" class="admin-table"></div>
+      </section>
+
+      <section class="stamp admin-panel" data-panel="bookings" hidden>
+        <h2>預約列表</h2>
+        <form id="booking-search" class="stack-form inline-form">
+          <label>搜尋<input name="q" placeholder="姓名、email、電話" /></label>
+          <label>狀態
+            <select name="status">
+              <option value="">全部</option>
+              <option value="pending_payment">待付款</option>
+              <option value="confirmed">已成立</option>
+              <option value="rescheduled">已改期</option>
+              <option value="cancelled">已取消</option>
+              <option value="refunded">已退款</option>
+              <option value="completed">已完成</option>
+            </select>
+          </label>
+          <button class="button-ghost" type="submit">搜尋</button>
+        </form>
+        <div id="booking-table" class="admin-table"></div>
+      </section>
+
+      <section class="stamp admin-panel" data-panel="gifts" hidden>
+        <h2>禮券</h2>
+        <div id="gift-table" class="admin-table"></div>
+      </section>
+
+      <section class="stamp admin-panel" data-panel="outbox" hidden>
+        <h2>信件預覽</h2>
+        <div id="outbox-table" class="admin-table"></div>
+        <article id="outbox-preview" class="mail-preview" hidden></article>
+      </section>
+
+      <section class="stamp admin-panel" data-panel="settings" hidden>
+        <h2>設定</h2>
+        <form id="settings-form" class="stack-form">
+          <label>緩衝分鐘<input name="buffer_minutes" type="number" /></label>
+          <label>保留分鐘<input name="hold_minutes" type="number" /></label>
+          <label>全額退款天數<input name="cancel_full_refund_days" type="number" /></label>
+          <label>改期次數<input name="reschedule_limit" type="number" /></label>
+          <label>通知 email<input name="notify_email" type="email" placeholder="尚未設定" /></label>
+          <p id="notify-warning" class="form-status" hidden>尚未設定通知 email。客人信件仍會寫入預覽，工作室不會收到通知。</p>
+          <label>補香每人價格<input name="refillPrice" type="number" /></label>
+          <label>補香是否公布價格
+            <select name="refillPublished">
+              <option value="0">價格即將公布</option>
+              <option value="1">公布並開放</option>
+            </select>
+          </label>
+          <button class="button" type="submit">儲存設定</button>
+        </form>
+      </section>
+    </section>
+  </div>
+</Base>
+
+<script define:vars={{ api }}>
+  const TOKEN_KEY = 'postea-admin-token';
+  let token = sessionStorage.getItem(TOKEN_KEY) || '';
+
+  function headers() {
+    return { 'content-type': 'application/json', 'X-Admin-Token': token };
+  }
+
+  async function apiGet(path) {
+    const response = await fetch(`${api}${path}`, { headers: headers() });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '讀取失敗');
+    return data;
+  }
+
+  async function apiPost(path, body) {
+    const response = await fetch(`${api}${path}`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(body || {}),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '送出失敗');
+    return data;
+  }
+
+  function formatWhen(iso) {
+    if (!iso) return '';
+    return new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'Asia/Taipei',
+      month: 'numeric',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(iso));
+  }
+
+  const statusLabel = {
+    pending_payment: '待付款',
+    confirmed: '已成立',
+    rescheduled: '已改期',
+    cancelled: '已取消',
+    refunded: '已退款',
+    completed: '已完成',
+    unused: '未兌換',
+    redeemed: '已兌換',
+  };
+
+  async function loadSlots() {
+    const data = await apiGet('/api/admin/slots');
+    document.getElementById('slot-table').innerHTML = (data.slots || [])
+      .map(
+        (slot) => `<div class="admin-row">
+          <div><strong>${formatWhen(slot.starts_at)}</strong><span>${slot.status === 'open' ? '開放' : '關閉'}</span></div>
+          <button type="button" data-slot="${slot.id}" data-status="${slot.status === 'open' ? 'closed' : 'open'}">${slot.status === 'open' ? '關閉' : '開放'}</button>
+        </div>`,
+      )
+      .join('');
+  }
+
+  async function loadBookings(query = '') {
+    const data = await apiGet(`/api/admin/bookings${query}`);
+    document.getElementById('booking-table').innerHTML = (data.bookings || [])
+      .map(
+        (booking) => `<div class="admin-row booking-row">
+          <div>
+            <strong>${booking.contact_name}</strong>
+            <span>${booking.planName} · ${statusLabel[booking.status] || booking.status}</span>
+            <span>${formatWhen(booking.startsAt)} · ${booking.contact_email}</span>
+            <span>地點：${booking.venue || '尚未填寫'}</span>
+          </div>
+          <form data-venue="${booking.id}" class="inline-form">
+            <input name="venue" placeholder="填地點" value="${booking.venue || ''}" />
+            <button type="submit">寄地點通知</button>
+          </form>
+        </div>`,
+      )
+      .join('');
+  }
+
+  async function loadGifts() {
+    const data = await apiGet('/api/admin/gifts');
+    document.getElementById('gift-table').innerHTML = (data.gifts || [])
+      .map(
+        (gift) => `<div class="admin-row">
+          <div>
+            <strong>${gift.recipient_name}</strong>
+            <span>${gift.planName} · ${statusLabel[gift.status] || gift.status}</span>
+            <span>${gift.buyer_name} · ${gift.code}</span>
+          </div>
+        </div>`,
+      )
+      .join('');
+  }
+
+  async function loadOutbox() {
+    const data = await apiGet('/api/admin/outbox');
+    document.getElementById('outbox-table').innerHTML = (data.messages || [])
+      .map(
+        (message) => `<button type="button" class="admin-row outbox-row" data-mail="${message.id}">
+          <strong>${message.subject}</strong>
+          <span>${message.to_email} · ${message.kind}</span>
+        </button>`,
+      )
+      .join('');
+  }
+
+  async function loadSettings() {
+    const data = await apiGet('/api/admin/settings');
+    const form = document.getElementById('settings-form');
+    form.buffer_minutes.value = data.settings.buffer_minutes || '';
+    form.hold_minutes.value = data.settings.hold_minutes || '';
+    form.cancel_full_refund_days.value = data.settings.cancel_full_refund_days || '';
+    form.reschedule_limit.value = data.settings.reschedule_limit || '';
+    form.notify_email.value = data.settings.notify_email || '';
+    document.getElementById('notify-warning').hidden = Boolean(data.settings.notify_email);
+    const refill = (data.rawPlans || []).find((plan) => plan.code === 'refill');
+    form.refillPublished.value = refill?.price_published ? '1' : '0';
+    form.refillPrice.value = refill?.prices?.[0]?.unit_price || '';
+  }
+
+  async function bootAdmin() {
+    document.getElementById('login-panel').hidden = true;
+    document.getElementById('admin-app').hidden = false;
+    await Promise.all([loadSlots(), loadBookings(), loadGifts(), loadOutbox(), loadSettings()]);
+  }
+
+  document.getElementById('login-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    token = String(new FormData(event.target).get('token') || '');
+    sessionStorage.setItem(TOKEN_KEY, token);
+    try {
+      await bootAdmin();
+    } catch (error) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      alert(error.message);
+    }
+  });
+
+  document.querySelectorAll('.admin-tabs button').forEach((button) => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('.admin-tabs button').forEach((item) => item.classList.remove('is-current'));
+      button.classList.add('is-current');
+      const tab = button.getAttribute('data-tab');
+      document.querySelectorAll('[data-panel]').forEach((panel) => {
+        panel.hidden = panel.getAttribute('data-panel') !== tab;
+      });
+    });
+  });
+
+  document.getElementById('slot-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    const startsAt = `${form.get('date')}T${form.get('time')}:00+08:00`;
+    try {
+      await apiPost('/api/admin/slots', { startsAt, durationMinutes: form.get('durationMinutes') });
+      document.getElementById('slot-status').textContent = '已開放時段。';
+      await loadSlots();
+    } catch (error) {
+      document.getElementById('slot-status').textContent = error.message;
+    }
+  });
+
+  document.getElementById('slot-table').addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-slot]');
+    if (!button) return;
+    await apiPost(`/api/admin/slots/${button.getAttribute('data-slot')}`, { status: button.getAttribute('data-status') });
+    await loadSlots();
+  });
+
+  document.getElementById('booking-search').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    const params = new URLSearchParams();
+    if (form.get('q')) params.set('q', String(form.get('q')));
+    if (form.get('status')) params.set('status', String(form.get('status')));
+    await loadBookings(`?${params.toString()}`);
+  });
+
+  document.getElementById('booking-table').addEventListener('submit', async (event) => {
+    const form = event.target.closest('form[data-venue]');
+    if (!form) return;
+    event.preventDefault();
+    await apiPost(`/api/admin/bookings/${form.getAttribute('data-venue')}/venue`, {
+      venue: form.venue.value,
+      notify: '1',
+    });
+    await Promise.all([loadBookings(), loadOutbox()]);
+  });
+
+  document.getElementById('outbox-table').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-mail]');
+    if (!button) return;
+    const data = await apiGet(`/api/admin/outbox/${button.getAttribute('data-mail')}`);
+    const preview = document.getElementById('outbox-preview');
+    preview.hidden = false;
+    preview.innerHTML = `<h3>${data.message.subject}</h3><p>${data.message.to_email}</p><pre>${data.message.text_body}</pre>`;
+  });
+
+  document.getElementById('settings-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    await apiPost('/api/admin/settings', Object.fromEntries(form.entries()));
+    if (form.get('refillPrice')) {
+      await apiPost('/api/admin/settings', {
+        planCode: 'refill',
+        partySize: '1',
+        unitPrice: form.get('refillPrice'),
+        pricePublished: form.get('refillPublished'),
+        bookable: form.get('refillPublished'),
+      });
+    }
+    await loadSettings();
+  });
+
+  if (token) {
+    bootAdmin().catch(() => {
+      sessionStorage.removeItem(TOKEN_KEY);
+    });
+  }
+</script>

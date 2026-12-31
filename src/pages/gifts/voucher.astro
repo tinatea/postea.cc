@@ -1,0 +1,51 @@
+---
+import Base from '../../layouts/Base.astro';
+const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
+---
+
+<Base title="電子禮券" description="Postèa 調香禮券。把這一頁轉給收禮的人，就可以選時段來調香。" noindex>
+  <div class="wrap booking-wrap">
+    <header class="page-head">
+      <p class="kicker">禮券</p>
+      <h1>一封還沒拆開的香</h1>
+    </header>
+    <article class="stamp voucher-card" id="voucher-card">
+      <p class="script">For you</p>
+      <p id="voucher-status">正在打開禮券…</p>
+      <h2 id="voucher-to"></h2>
+      <p id="voucher-message" class="voucher-message"></p>
+      <dl class="meta" id="voucher-meta"></dl>
+      <p id="voucher-code" class="voucher-code"></p>
+      <p><a class="button" href="/gifts/redeem/">用這張禮券預約</a></p>
+    </article>
+  </div>
+</Base>
+
+<script define:vars={{ api }}>
+  const token = new URLSearchParams(location.search).get('t') || '';
+  const statusEl = document.getElementById('voucher-status');
+
+  async function load() {
+    if (!api || !token) {
+      statusEl.textContent = '找不到這張禮券。';
+      return;
+    }
+    const response = await fetch(`${api}/api/gifts/voucher?t=${encodeURIComponent(token)}`);
+    const data = await response.json();
+    if (!response.ok) {
+      statusEl.textContent = data.error || '找不到這張禮券。';
+      return;
+    }
+    statusEl.textContent = data.status === 'redeemed' ? '這張禮券已經兌換。' : '把兌換碼或這一頁轉給對方即可。';
+    document.getElementById('voucher-to').textContent = `給 ${data.recipientName}`;
+    document.getElementById('voucher-message').textContent = data.message || '願你調到喜歡的味道。';
+    document.getElementById('voucher-meta').innerHTML = `
+      <div><dt>方案</dt><dd>${data.planName}</dd></div>
+      <div><dt>人數</dt><dd>${data.partySize} 人</dd></div>`;
+    document.getElementById('voucher-code').textContent = `兌換碼 ${data.code}`;
+  }
+
+  load().catch(() => {
+    statusEl.textContent = '暫時打不開禮券。';
+  });
+</script>

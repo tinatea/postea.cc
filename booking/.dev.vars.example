@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local wrangler. Official ECPay stage merchant from:
+# https://developers.ecpay.com.tw/?p=2856
+# These values work only on the ECPay test environment.
+ECPAY_HASH_KEY=pwFHCqoQZGmho4w6
+ECPAY_HASH_IV=EkRm7iFT261dpevs
+ADMIN_TOKEN=dev-admin-token
+RESEND_API_KEY=

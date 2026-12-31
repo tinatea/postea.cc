@@ -1,0 +1,32 @@
+name = "postea-booking"
+main = "src/index.ts"
+compatibility_date = "2026-12-31"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "postea-booking"
+# Replace after `wrangler d1 create postea-booking`. Local wrangler uses this placeholder.
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"
+
+[vars]
+APP_ENV = "development"
+EMAIL_MODE = "outbox"
+EMAIL_PROVIDER = "outbox"
+ECPAY_ENV = "stage"
+ECPAY_MERCHANT_ID = "3002607"
+PUBLIC_SITE_URL = "http://127.0.0.1:4321"
+WORKER_PUBLIC_URL = "http://127.0.0.1:8787"
+CORS_ORIGINS = "http://127.0.0.1:4321,http://localhost:4321,https://postea.cc,https://www.postea.cc"
+MAIL_FROM = "Postèa <noreply@postea.cc>"
+MAIL_FROM_ADDRESS = "noreply@postea.cc"
+ADMIN_AUTH_MODE = "token"
+CF_ACCESS_TEAM_DOMAIN = ""
+CF_ACCESS_AUD = ""

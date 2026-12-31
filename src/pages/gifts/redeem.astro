@@ -1,0 +1,106 @@
+---
+import Base from '../../layouts/Base.astro';
+const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
+---
+
+<Base title="兌換禮券" description="輸入禮券兌換碼，選時段並填聯絡資料，預約即可成立。" noindex>
+  <div class="wrap booking-wrap">
+    <header class="page-head">
+      <p class="kicker">兌換</p>
+      <h1>用禮券選一段時間</h1>
+      <p class="lede">兌換碼只能用一次。選好時段後不用再付款。</p>
+    </header>
+    <section class="stamp booking-panel">
+      <p id="status" class="form-status" hidden></p>
+      <form id="lookup-form" class="stack-form">
+        <label>兌換碼<input name="code" required autocomplete="off" /></label>
+        <button class="button" type="submit">查看禮券</button>
+      </form>
+      <div id="redeem-panel" hidden>
+        <p id="redeem-summary" class="price-desc"></p>
+        <div class="slot-list" id="slot-list"></div>
+        <form id="redeem-form" class="stack-form" hidden>
+          <label>姓名<input name="contactName" required /></label>
+          <label>Email<input name="contactEmail" type="email" required /></label>
+          <label>電話<input name="contactPhone" type="tel" /></label>
+          <button class="button" type="submit">確認兌換</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script define:vars={{ api }}>
+  const statusEl = document.getElementById('status');
+  let voucher = null;
+  let slotId = '';
+  let code = '';
+
+  function showStatus(message) {
+    statusEl.hidden = !message;
+    statusEl.textContent = message || '';
+  }
+
+  function formatWhen(iso) {
+    return new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'Asia/Taipei',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(iso));
+  }
+
+  document.getElementById('lookup-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    code = String(new FormData(event.target).get('code') || '').trim();
+    const response = await fetch(`${api}/api/gifts/lookup`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      showStatus(data.error || '兌換碼不正確');
+      return;
+    }
+    voucher = data;
+    document.getElementById('redeem-panel').hidden = false;
+    document.getElementById('redeem-summary').textContent = `${data.recipientName}，這張禮券是「${data.planName}」${data.partySize} 人。`;
+    const slotsResponse = await fetch(`${api}/api/slots?plan=${encodeURIComponent(data.planCode)}`);
+    const slotsData = await slotsResponse.json();
+    const root = document.getElementById('slot-list');
+    root.innerHTML = '';
+    (slotsData.slots || []).forEach((slot) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice slot-choice';
+      button.innerHTML = `<strong>${formatWhen(slot.startsAt)}</strong>`;
+      button.addEventListener('click', () => {
+        slotId = slot.id;
+        document.getElementById('redeem-form').hidden = false;
+      });
+      root.appendChild(button);
+    });
+    showStatus('');
+  });
+
+  document.getElementById('redeem-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = Object.fromEntries(new FormData(event.target).entries());
+    const response = await fetch(`${api}/api/gifts/redeem`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...form, code, slotId }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      showStatus(data.error || '無法兌換');
+      return;
+    }
+    showStatus(`兌換完成。${data.planName} 已預約成立。`);
+    document.getElementById('redeem-form').hidden = true;
+  });
+</script>
