@@ -883,11 +883,11 @@ async function handleAdmin(
       "default_duration_minutes",
     ];
     for (const key of allowed) {
-      if (body[key] != null && body[key] !== "") {
-        await db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-          .bind(key, body[key])
-          .run();
-      }
+      if (body[key] == null) continue;
+      if (key !== "notify_email" && body[key] === "") continue;
+      await db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind(key, body[key])
+        .run();
     }
     if (body.planCode) {
       const plan = await getPlanByCode(db, body.planCode);

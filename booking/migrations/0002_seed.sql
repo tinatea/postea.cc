@@ -5,7 +5,7 @@ INSERT INTO settings (key, value) VALUES
   ('reschedule_limit', '1'),
   ('refund_ratio_before', '1'),
   ('refund_ratio_within', '0'),
-  ('notify_email', 'tina@postea.cc'),
+  ('notify_email', ''),
   ('default_duration_minutes', '120');
 
 INSERT INTO plans (id, code, name, summary, min_party, max_party, duration_minutes, duration_label, bookable, giftable, price_published, sort_order) VALUES

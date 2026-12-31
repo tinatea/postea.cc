@@ -27,6 +27,8 @@ npm run dev
 
 開發模式 `EMAIL_MODE=outbox`，信件只寫入 D1，可在後台「信件」預覽。
 
+工作室通知信箱在後台設定的 `notify_email`。預設是空的；沒填時只寄客人信，後台會顯示警告。本機 seed 使用 `notify@example.com`。
+
 ## 測試
 
 ```bash

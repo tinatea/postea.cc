@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
 ---
 
-<Base title="預約後台" description="管理時段、預約、禮券與信件預覽。">
+<Base title="預約後台" description="管理時段、預約、禮券與信件預覽。" noindex>
   <div class="wrap admin-wrap">
     <header class="page-head">
       <p class="kicker">後台</p>
@@ -76,7 +76,8 @@ const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
           <label>保留分鐘<input name="hold_minutes" type="number" /></label>
           <label>全額退款天數<input name="cancel_full_refund_days" type="number" /></label>
           <label>改期次數<input name="reschedule_limit" type="number" /></label>
-          <label>通知 email<input name="notify_email" type="email" /></label>
+          <label>通知 email<input name="notify_email" type="email" placeholder="尚未設定" /></label>
+          <p id="notify-warning" class="form-status" hidden>尚未設定通知 email。客人信件仍會寫入預覽，工作室不會收到通知。</p>
           <label>補香每人價格<input name="refillPrice" type="number" /></label>
           <label>補香是否公布價格
             <select name="refillPublished">
@@ -208,6 +209,7 @@ const api = (import.meta.env.PUBLIC_BOOKING_API_URL || '').replace(/\/$/, '');
     form.cancel_full_refund_days.value = data.settings.cancel_full_refund_days || '';
     form.reschedule_limit.value = data.settings.reschedule_limit || '';
     form.notify_email.value = data.settings.notify_email || '';
+    document.getElementById('notify-warning').hidden = Boolean(data.settings.notify_email);
     const refill = (data.rawPlans || []).find((plan) => plan.code === 'refill');
     form.refillPublished.value = refill?.price_published ? '1' : '0';
     form.refillPrice.value = refill?.prices?.[0]?.unit_price || '';

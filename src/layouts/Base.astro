@@ -14,9 +14,10 @@ interface Props {
   imageAlt?: string;
   imageWidth?: number;
   imageHeight?: number;
+  noindex?: boolean;
 }
 
-const { title, description, home = false, jsonLdExtra, image: imagePath, imageAlt, imageWidth, imageHeight } = Astro.props;
+const { title, description, home = false, jsonLdExtra, image: imagePath, imageAlt, imageWidth, imageHeight, noindex = false } = Astro.props;
 const site = loadSite();
 const path = Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonicalPath = path === '/' ? '/' : `${path}/`;
@@ -51,6 +52,7 @@ const jsonLd = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{documentTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#FAFAFA" />
     <meta property="og:type" content="website" />

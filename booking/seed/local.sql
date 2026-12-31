@@ -1,4 +1,8 @@
 -- Demo slots for local preview. Times are Asia/Taipei stored as ISO-8601 with offset.
+-- Fake host inbox for local outbox only. Not a real mailbox.
+INSERT INTO settings (key, value) VALUES ('notify_email', 'notify@example.com')
+  ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+
 INSERT OR IGNORE INTO slots (id, starts_at, ends_at, status, note, created_at) VALUES
   ('slot_demo_1', '2027-01-10T14:00:00+08:00', '2027-01-10T16:00:00+08:00', 'open', '', '2026-12-31T00:00:00+08:00'),
   ('slot_demo_2', '2027-01-10T17:00:00+08:00', '2027-01-10T19:00:00+08:00', 'open', '', '2026-12-31T00:00:00+08:00'),
